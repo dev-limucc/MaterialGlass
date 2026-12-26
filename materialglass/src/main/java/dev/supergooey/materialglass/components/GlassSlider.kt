@@ -85,10 +85,10 @@ object GlassSliderDefaults {
     /** The thumb's tint at rest: a solid bead. */
     const val ThumbAlpha = 0.96f
 
-    /** Its tint while held: a clear lens over the rail. */
-    const val HeldThumbAlpha = 0.12f
+    /** Its tint while held: the rail shows through, the bead keeps its color. */
+    const val HeldThumbAlpha = 0.7f
 
-    /** The bead's shadow, so a white one shows on a white screen. A held thumb has none. */
+    /** The bead's shadow, which lifts it off a rail of its own color. A held thumb has none. */
     const val ThumbShadowAlpha = 0.18f
     val ThumbShadowSize = 4.dp
 
@@ -106,10 +106,10 @@ object GlassSliderDefaults {
         inactiveTrackColor: Color = MaterialTheme.colorScheme.primaryContainer,
         activeTickColor: Color = MaterialTheme.colorScheme.onPrimary,
         inactiveTickColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
-        thumbColor: Color = Color.White,
+        thumbColor: Color = activeTrackColor,
         disabledActiveTrackColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = DisabledContentAlpha),
         disabledInactiveTrackColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = DisabledContainerAlpha),
-        disabledThumbColor: Color = thumbColor.copy(alpha = 0.6f),
+        disabledThumbColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = DisabledContentAlpha),
     ) = GlassSliderColors(
         activeTrackColor = activeTrackColor,
         inactiveTrackColor = inactiveTrackColor,
@@ -123,9 +123,9 @@ object GlassSliderDefaults {
 }
 
 /**
- * A glass slider: a white bead on a rail that turns into a clear lens over it
- * while it's held, bending the rail under it. It presses as every glass piece
- * does, and lets go back into a bead.
+ * A glass slider: a bead in the rail's own color that thins into a lens over
+ * it while it's held, bending the rail under it. It presses as every glass
+ * piece does, and lets go back into a bead.
  *
  * Drag it from anywhere on the rail, or tap where it should go: it stretches
  * over there, front edge first. With [steps], it hops from step to step the

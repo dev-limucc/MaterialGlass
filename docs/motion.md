@@ -67,9 +67,9 @@ neighbors get pushed clear, overshoot, and bounce back on release.
 **The same idea moves a selection.** A pill, a switch's bead or a slider's
 thumb has two edges, and each gets a spring: the front one
 (`SelectionLeading`) is stiffer than the back one (`SelectionTrailing`). The
-piece stretches as it sets off and gathers itself up as it lands. Clear its
+piece stretches as it sets off and gathers itself up as it lands. Thin its
 tint on the way (by the bell of its own progress) and it's a lens passing
-over what's under it.
+over what's under it, still in its own color.
 
 **Total size stays the same along the axis the pieces are lined up on.** A
 row trades width; a column trades height. A pressed piece splits its growth

@@ -41,7 +41,12 @@ fun SwitchPlayground() {
                 checked = checked,
                 onCheckedChange = { checked = it },
                 enabled = enabled,
-                colors = GlassSwitchDefaults.colors(trackColor = colors.container, checkedTrackColor = colors.accent),
+                colors = GlassSwitchDefaults.colors(
+                    trackColor = colors.container,
+                    checkedTrackColor = colors.accent,
+                    thumbContentColor = colors.onAccent,
+                    checkedThumbContentColor = colors.onContainer,
+                ),
                 appearance = tweaks.appearance,
                 tintAlpha = tweaks.tintAlpha,
                 thumbContent = if (icon) {

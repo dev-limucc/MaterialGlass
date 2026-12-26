@@ -50,14 +50,16 @@ import kotlinx.coroutines.launch
 import kotlin.math.round
 
 /**
- * The track colors tint its glass; the thumb is a bead of [thumbColor], and
- * whatever's on it is in [thumbContentColor] (or the checked one).
+ * The track colors tint its glass; the thumb is a bead of [thumbColor], or
+ * [checkedThumbColor] once it's on, and whatever's on it is in
+ * [thumbContentColor] (or the checked one).
  */
 @Immutable
 data class GlassSwitchColors(
     val trackColor: Color,
     val checkedTrackColor: Color,
     val thumbColor: Color,
+    val checkedThumbColor: Color,
     val thumbContentColor: Color,
     val checkedThumbContentColor: Color,
     val disabledTrackColor: Color,
@@ -78,8 +80,8 @@ object GlassSwitchDefaults {
     /** The bead's tint at rest: nearly solid, so it reads as the thing to move. */
     const val ThumbAlpha = 0.96f
 
-    /** Its tint half way across or while held: clear enough to see the track through it. */
-    const val MovingThumbAlpha = 0.4f
+    /** Its tint half way across or while held: the track shows through, the bead keeps its color. */
+    const val MovingThumbAlpha = 0.72f
 
     /** The split button's softer glass, sized for the track. */
     val Appearance: GlassAppearance = GlassSplitButtonDefaults.Appearance.sizedFor(TrackHeight)
@@ -93,21 +95,23 @@ object GlassSwitchDefaults {
     /** Its back edge, catching up. */
     val TrailingSpec: AnimationSpec<Float> = GlassMotion.SelectionTrailing.spec()
 
-    /** primaryContainer off, deepening to primary on, with a white bead. */
+    /** primaryContainer off, deepening to primary on, with a bead in the other of the two. */
     @Composable
     fun colors(
         trackColor: Color = MaterialTheme.colorScheme.primaryContainer,
         checkedTrackColor: Color = MaterialTheme.colorScheme.primary,
-        thumbColor: Color = Color.White,
-        thumbContentColor: Color = Color.Black.copy(alpha = 0.6f),
-        checkedThumbContentColor: Color = Color.Black.copy(alpha = 0.87f),
+        thumbColor: Color = checkedTrackColor,
+        checkedThumbColor: Color = trackColor,
+        thumbContentColor: Color = MaterialTheme.colorScheme.onPrimary,
+        checkedThumbContentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
         disabledTrackColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = DisabledContainerAlpha),
         disabledCheckedTrackColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-        disabledThumbColor: Color = thumbColor.copy(alpha = 0.6f),
+        disabledThumbColor: Color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
     ) = GlassSwitchColors(
         trackColor = trackColor,
         checkedTrackColor = checkedTrackColor,
         thumbColor = thumbColor,
+        checkedThumbColor = checkedThumbColor,
         thumbContentColor = thumbContentColor,
         checkedThumbContentColor = checkedThumbContentColor,
         disabledTrackColor = disabledTrackColor,
@@ -117,12 +121,12 @@ object GlassSwitchDefaults {
 }
 
 /**
- * A glass switch: a tinted glass track with a white glass bead in it.
+ * A glass switch: a tinted glass track with a bead of the opposite tint in it.
  *
  * Toggled, the bead's front edge sets off on a stiffer spring than its back
  * edge, so it stretches across the track and pulls itself together on the
- * other side. On the way it clears, showing the track through it, and the
- * track's tint deepens with the bead's position. At rest it's a crisp disc.
+ * other side. On the way it thins, showing some of the track through
+ * it, and both tints change over with its position. At rest it's a crisp disc.
  *
  * Tap it, or drag the bead: it follows the finger and goes to whichever end
  * is nearer when let go. Pressed, it squishes and grows as every piece does.
@@ -200,7 +204,8 @@ fun GlassScope.GlassSwitch(
 
     val off = if (enabled) colors.trackColor.fade(tintAlpha) else colors.disabledTrackColor
     val on = if (enabled) colors.checkedTrackColor.fade(tintAlpha) else colors.disabledCheckedTrackColor
-    val thumb = if (enabled) colors.thumbColor else colors.disabledThumbColor
+    val thumbOff = if (enabled) colors.thumbColor else colors.disabledThumbColor
+    val thumbOn = if (enabled) colors.checkedThumbColor else colors.disabledThumbColor
     fun trackTint() = lerp(off, on, edges.center.coerceIn(0f, 1f))
     // Where the bead was last placed, from the track's top left. Plain
     // state: the same springs that move it redraw it.
@@ -237,7 +242,7 @@ fun GlassScope.GlassSwitch(
                     val clear = maxOf(GlassMotion.bell(edges.center), press.press.value.coerceIn(0f, 1f))
                     corners = GlassCorners(press.corner(d.ThumbSize / 2, d.ThumbSize))
                     scale = press.scale
-                    tint = thumb.fade(lerp(d.ThumbAlpha, d.MovingThumbAlpha, clear))
+                    tint = lerp(thumbOff, thumbOn, edges.center.coerceIn(0f, 1f)).fade(lerp(d.ThumbAlpha, d.MovingThumbAlpha, clear))
                     behind(
                         bar = Rect(
                             Offset(-placed[0], -placed[1]),
@@ -254,7 +259,7 @@ fun GlassScope.GlassSwitch(
                 ) {
                     Box(
                         Modifier.graphicsLayer {
-                            // Gone while the bead's clear: nothing sits on goo.
+                            // Gone on the way over: nothing sits on goo.
                             alpha = 1f - GlassMotion.bell(edges.center)
                             scaleX = press.scale
                             scaleY = press.scale

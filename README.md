@@ -52,10 +52,10 @@ Added here ([how to use each](docs/components.md)):
 | Component | What it does | In a list |
 |---|---|:-:|
 | `GlassButton` | A label, an icon or both, in the five sizes | ✓ |
-| `GlassSwitch` | A bead that stretches across its track and clears on the way | ✓ |
+| `GlassSwitch` | A tinted bead that stretches across its track and swaps colors with it | ✓ |
 | `GlassCheckbox`, `GlassTriStateCheckbox` | A tick that draws itself, and bends into a dash | ✓ |
 | `GlassRadioButton`, `GlassRadioGroup` | One bead travels between the rings | ✓ |
-| `GlassSlider`, `GlassRangeSlider` | A bead that turns into a lens over the rail while held | ✓ |
+| `GlassSlider`, `GlassRangeSlider` | A tinted bead that thins into a lens over the rail while held | ✓ |
 | `GlassSegmentedControl` | One pill slides between the segments | ✓ |
 | `GlassFilterChip`, `GlassAssistChip`, `GlassInputChip` | The filter's tick unrolls ahead of its label | ✓ |
 | `GlassStepper` | Minus, value and plus, which shove each other | ✓ |
@@ -156,7 +156,7 @@ Requires Android 14 (API 34) or later.
 To open one screen directly, pass its name:
 
 ```sh
-adb shell am start -n dev.supergooey.materialglass/.MainActivity --es scene Photos
+adb shell am start -n dev.supergooey.materialglass/.MainActivity --es scene Photos # add --ez dark true for dark
 ```
 
 Names: `Pinboard`, `Photos`, `MediaPlayer`, `Camera`, `Lineup`,

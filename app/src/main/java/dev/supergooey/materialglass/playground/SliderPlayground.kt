@@ -32,7 +32,7 @@ fun SliderPlayground() {
 
     ComponentPlayground(
         title = "Slider",
-        hint = "Hold the bead: it clears into a lens over the rail.",
+        hint = "Hold the bead: it thins into a lens over the rail.",
         defaultAppearance = GlassSliderDefaults.ThumbAppearance,
         controls = {
             ChipsControl("Steps", listOf(0, 4, 9), steps, { if (it == 0) "None" else it.toString() }) { steps = it }

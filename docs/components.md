@@ -49,7 +49,8 @@ For an icon alone, there's `GlassIconButton`.
 
 ## Switch
 
-**Inline.** Tap it or drag the bead.
+**Inline.** Tap it or drag the bead. Its bead has the tint its track will
+have once it gets to the other side.
 
 ```kotlin
 GlassSwitch(checked = wifi, onCheckedChange = { wifi = it })
