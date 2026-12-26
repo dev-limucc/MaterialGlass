@@ -99,6 +99,9 @@ internal fun rememberHeldMotion(
     return remember(press, squish) { PressMotion(press, squish) }
 }
 
+/** Where [t] is after [from], as a fraction of the rest: [GlassMotion.phase], but it keeps an overshoot past 1. */
+internal fun unroll(t: Float, from: Float): Float = ((t - from) / (1f - from)).coerceAtLeast(0f)
+
 /**
  * The two edges of something that slides between places (a thumb, a
  * selection pill): whichever edge leads is on a stiffer spring than the one
@@ -141,12 +144,14 @@ internal class TravelEdges(start: Float, end: Float = start) {
  * @param itemAt the item under a position, given the current one (to stay on
  * in a gap or off the ends), or -1.
  * @param onEnter the finger crossed into another item.
+ * @param onUp the gesture ended: let go on item `sweptTo` after crossing into
+ * it, or -1 if it never crossed or was taken away.
  */
 internal suspend fun PointerInputScope.detectSweep(
     itemAt: (position: Offset, current: Int) -> Int,
     onEnter: (index: Int) -> Unit,
     onDown: (index: Int) -> Unit = {},
-    onUp: () -> Unit = {},
+    onUp: (sweptTo: Int) -> Unit = {},
 ) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -154,11 +159,13 @@ internal suspend fun PointerInputScope.detectSweep(
         if (current < 0) return@awaitEachGesture
         onDown(current)
         var sweeping = false
+        var released = false
         try {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 if (!change.pressed) {
+                    released = true
                     if (sweeping) change.consume()
                     break
                 }
@@ -178,7 +185,7 @@ internal suspend fun PointerInputScope.detectSweep(
                 }
             }
         } finally {
-            onUp()
+            onUp(if (released && sweeping) current else -1)
         }
     }
 }
