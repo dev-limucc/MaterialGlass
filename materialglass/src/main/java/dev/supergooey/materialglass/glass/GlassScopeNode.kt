@@ -173,8 +173,9 @@ private fun GlassElementNode.memberIn(root: LayoutCoordinates, density: Density)
     val shrink = glassShrink(root, center)
     // Shrunk all the way away: skip the shader pass entirely.
     if (shrink.scale <= 0f) return null
-    val glassScale = scale * shrink.scale
-    val radii = corners.resolve(currentValueOf(LocalLayoutDirection)) { with(density) { it.toPx() } }
+    val shape = resolveShape(density, Size(width, height))
+    val glassScale = shape.scale * shrink.scale
+    val radii = shape.corners.resolve(currentValueOf(LocalLayoutDirection)) { with(density) { it.toPx() } }
     return GlassMember(
         node = this,
         topLeft = shrink.apply(topLeft),
@@ -183,8 +184,8 @@ private fun GlassElementNode.memberIn(root: LayoutCoordinates, density: Density)
             center = shrink.apply(center),
             halfSize = Size(width / 2f * glassScale, height / 2f * glassScale),
             cornerRadii = radii * glassScale,
-            tint = tint,
-            mergeRadius = with(density) { mergeRadius.toPx() },
+            tint = shape.tint,
+            mergeRadius = with(density) { shape.mergeRadius.toPx() },
         ),
     )
 }

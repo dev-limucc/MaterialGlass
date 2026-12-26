@@ -39,7 +39,7 @@ private data class GlassShrinkElement(
     }
 }
 
-private object GlassShrinkKey
+internal object GlassShrinkKey
 
 internal class GlassShrinkNode(
     var aboutEachCenter: Boolean,
@@ -70,12 +70,19 @@ internal class GlassShrink(val scale: Float, val offset: Offset) {
 /**
  * Folds the shrinks above this node, innermost first, into one. [center] is
  * the element's center in [root]'s space.
+ *
+ * @param withinGlass stop at the first glass above this node: what's above
+ * that glass already shrinks its whole content, this node included.
  */
-internal fun DelegatableNode.glassShrink(root: LayoutCoordinates, center: Offset): GlassShrink {
+internal fun DelegatableNode.glassShrink(
+    root: LayoutCoordinates,
+    center: Offset,
+    withinGlass: Boolean = false,
+): GlassShrink {
     var scale = 1f
     var offset = Offset.Zero
     traverseAncestors(GlassShrinkKey) { node ->
-        node as GlassShrinkNode
+        if (node !is GlassShrinkNode) return@traverseAncestors !withinGlass
         val s = node.scale()
         val pivot = if (node.aboutEachCenter) {
             center * scale + offset
