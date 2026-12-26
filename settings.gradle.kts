@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "MaterialGlass"
 include(":app")
+include(":materialglass")

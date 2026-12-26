@@ -1,0 +1,5 @@
+# JitPack builds only the library, not the sample app.
+jdk:
+  - openjdk21
+install:
+  - ./gradlew :materialglass:publishReleasePublicationToMavenLocal --no-daemon

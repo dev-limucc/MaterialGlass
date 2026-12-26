@@ -31,7 +31,7 @@ internal const val PressReleaseThreshold = 0.75f
  * use it to reach out (merge) only while a press is "leading".
  */
 @Composable
-internal fun PressSpring(
+fun PressSpring(
     interactionSource: MutableInteractionSource,
     press: Animatable<Float, *>,
     spatialSpec: AnimationSpec<Float>,

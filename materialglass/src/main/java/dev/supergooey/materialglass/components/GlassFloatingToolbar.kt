@@ -70,7 +70,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import dev.supergooey.materialglass.R
+import dev.supergooey.materialglass.library.R
 import dev.supergooey.materialglass.glass.GlassAppearance
 import dev.supergooey.materialglass.glass.sizedFor
 import dev.supergooey.materialglass.glass.GlassCorners
@@ -179,7 +179,7 @@ object GlassFloatingToolbarDefaults {
     /** Fills the icon size the [GlassFabSize] gives it. */
     val FabIcon: @Composable () -> Unit = {
         Icon(
-            painter = painterResource(R.drawable.ic_add),
+            painter = painterResource(R.drawable.material_glass_add),
             contentDescription = "Add",
             modifier = Modifier.fillMaxSize(),
         )
