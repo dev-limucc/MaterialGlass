@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.supergooey.materialglass.glass.GlassAppearance
 import dev.supergooey.materialglass.glass.GlassCorners
-import dev.supergooey.materialglass.glass.GlassGroup
 import dev.supergooey.materialglass.glass.GlassScope
 import dev.supergooey.materialglass.glass.sizedFor
 import dev.supergooey.materialglass.motion.GlassMotion
@@ -89,9 +88,6 @@ object GlassStepperDefaults {
 
     const val TintAlpha = 0.75f
 
-    /** How far a piece reaches for the one it's pushing into, at the front of a press. */
-    val ReachRadius = 12.dp
-
     /** Holding a button repeats it, after this long... */
     const val RepeatDelayMillis = 450L
 
@@ -104,7 +100,7 @@ object GlassStepperDefaults {
     val Appearance: GlassAppearance = GlassSplitButtonDefaults.Appearance.sizedFor(Height)
 
     /** The value giving way, and the far button after it: lags, and comes back past its size. */
-    val ShoveSpec: AnimationSpec<Float> = GlassMotion.Shove.copy(stiffness = 180f).spec()
+    val ShoveSpec: AnimationSpec<Float> = GlassMotion.Shove.spec()
 
     val valueStyle: TextStyle
         @Composable get() = MaterialTheme.typography.titleMedium
@@ -136,8 +132,7 @@ object GlassStepperDefaults {
  * Hold a button to keep going, faster as it goes on, with a tick for each
  * step. A button that has nowhere left to go is disabled.
  *
- * Works in [dev.supergooey.materialglass.glass.InlineGlass], where the pieces
- * shove each other but don't blob.
+ * Works in [dev.supergooey.materialglass.glass.InlineGlass].
  *
  * @param decreaseDescription what the minus button does, for accessibility
  * services; likewise [increaseDescription].
@@ -161,7 +156,6 @@ fun GlassScope.GlassStepper(
 ) {
     require(step > 0) { "step has to be positive" }
     val d = GlassStepperDefaults
-    val group = remember { GlassGroup(0.dp) }
     val lower = remember { StepperPiece() }
     val raise = remember { StepperPiece() }
     val currentValue by rememberUpdatedState(value)
@@ -177,7 +171,6 @@ fun GlassScope.GlassStepper(
     }
 
     val round = d.Height / 2
-    val valueEnabled = enabled
     Layout(
         modifier = modifier.minimumInteractiveComponentSize(),
         content = {
@@ -186,7 +179,6 @@ fun GlassScope.GlassStepper(
                 description = decreaseDescription,
                 enabled = enabled && value > range.first,
                 rest = GlassCorners(topStart = round, topEnd = d.InnerCorner, bottomEnd = d.InnerCorner, bottomStart = round),
-                group = group,
                 colors = colors,
                 appearance = appearance,
                 tintAlpha = tintAlpha,
@@ -208,9 +200,9 @@ fun GlassScope.GlassStepper(
                         if (!enabled) disabled()
                     }
                     .fillMaxSize()
-                    .glass(group = group, appearance = appearance) {
+                    .glass(appearance = appearance) {
                         corners = GlassCorners(d.InnerCorner)
-                        tint = if (valueEnabled) colors.valueColor.fade(tintAlpha) else colors.disabledContainerColor
+                        tint = if (enabled) colors.valueColor.fade(tintAlpha) else colors.disabledContainerColor
                     }
                     .clipToBounds(),
                 contentAlignment = Alignment.Center,
@@ -226,7 +218,6 @@ fun GlassScope.GlassStepper(
                 description = increaseDescription,
                 enabled = enabled && value < range.last,
                 rest = GlassCorners(topStart = d.InnerCorner, topEnd = round, bottomEnd = round, bottomStart = d.InnerCorner),
-                group = group,
                 colors = colors,
                 appearance = appearance,
                 tintAlpha = tintAlpha,
@@ -275,7 +266,6 @@ private fun GlassScope.StepperButton(
     description: String,
     enabled: Boolean,
     rest: GlassCorners,
-    group: GlassGroup,
     colors: GlassStepperColors,
     appearance: GlassAppearance,
     tintAlpha: Float,
@@ -316,11 +306,9 @@ private fun GlassScope.StepperButton(
                 onClick = { if (repeated) repeated = false else onStep() },
             )
             .semantics { contentDescription = description }
-            .glass(group = group, appearance = appearance) {
+            .glass(appearance = appearance) {
                 corners = rest.lerpTo(GlassCorners(PressShape.corner(d.Height)), squish.value)
                 tint = if (enabled) colors.buttonColor.fade(tintAlpha) else colors.disabledContainerColor
-                // Gooey only while it's ahead of what it's pushing.
-                mergeRadius = d.ReachRadius * (piece.press.value - piece.shove.value).coerceIn(0f, 1f)
             }
             .drawBehind { symbol(content) },
     )

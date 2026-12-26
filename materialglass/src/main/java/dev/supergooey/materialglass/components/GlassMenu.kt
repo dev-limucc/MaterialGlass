@@ -22,6 +22,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -338,10 +339,10 @@ fun GlassScope.GlassMenu(
 
 /** Where the menu's button is on the screen, and how its panel lies from it. */
 private class MenuPlace {
-    var left by mutableStateOf(0)
-    var top by mutableStateOf(0)
-    var rootWidth by mutableStateOf(0)
-    var rootHeight by mutableStateOf(0)
+    var left by mutableIntStateOf(0)
+    var top by mutableIntStateOf(0)
+    var rootWidth by mutableIntStateOf(0)
+    var rootHeight by mutableIntStateOf(0)
 
     // Set by the menu's layout for the panel's, right after.
     var panelWidth = 0

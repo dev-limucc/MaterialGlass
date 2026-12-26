@@ -88,6 +88,10 @@ object GlassSliderDefaults {
     /** Its tint while held: a clear lens over the rail. */
     const val HeldThumbAlpha = 0.12f
 
+    /** The bead's shadow, so a white one shows on a white screen. A held thumb has none. */
+    const val ThumbShadowAlpha = 0.18f
+    val ThumbShadowSize = 4.dp
+
     val ThumbAppearance: GlassAppearance = GlassSplitButtonDefaults.Appearance.sizedFor(ThumbHeight)
 
     /** The front edge of a thumb sent somewhere by a tap or a step. */
@@ -418,6 +422,16 @@ private fun GlassScope.SliderCore(
                         )
                     }
                 }
+                thumbs.forEachIndexed { i, thumb ->
+                    val left = thumb.start * travel
+                    val width = (thumb.end * travel + 2 * half - left).coerceAtLeast(0f)
+                    drawThumbShadow(
+                        left = if (rtl) size.width - left - width else left,
+                        width = width,
+                        scale = presses[i].scale,
+                        alpha = thumbColor.alpha * (1f - presses[i].press.value.coerceIn(0f, 1f)),
+                    )
+                }
             },
         content = {
             thumbs.forEachIndexed { i, thumb ->
@@ -480,6 +494,26 @@ private fun DrawScope.drawRail(from: Float, to: Float, rtl: Boolean, active: Col
     clipRect(right = left) { drawRoundRect(inactive, Offset(0f, top), rail, radius) }
     clipRect(left = right) { drawRoundRect(inactive, Offset(0f, top), rail, radius) }
     clipRect(left = left, right = right) { drawRoundRect(active, Offset(0f, top), rail, radius) }
+}
+
+/** A soft edge around a thumb, a little lower than it: rings that add up towards it. */
+private fun DrawScope.drawThumbShadow(left: Float, width: Float, scale: Float, alpha: Float) {
+    if (alpha <= 0f) return
+    val rings = 5
+    val spread = GlassSliderDefaults.ThumbShadowSize.toPx()
+    val height = GlassSliderDefaults.ThumbHeight.toPx()
+    val color = Color.Black.copy(alpha = GlassSliderDefaults.ThumbShadowAlpha * alpha / rings)
+    for (ring in 1..rings) {
+        val out = spread * ring / rings
+        val w = width * scale + 2 * out
+        val h = height * scale + 2 * out
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(left + (width - w) / 2f, (size.height - h) / 2f + spread / 4f),
+            size = Size(w, h),
+            cornerRadius = CornerRadius(h / 2f),
+        )
+    }
 }
 
 /** Where a thumb is: its two edges, and how far it still is behind the finger. */
