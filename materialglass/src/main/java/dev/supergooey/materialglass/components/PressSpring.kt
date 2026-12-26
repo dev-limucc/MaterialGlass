@@ -2,11 +2,14 @@ package dev.supergooey.materialglass.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import dev.supergooey.materialglass.motion.GlassMotion
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -15,13 +18,7 @@ import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.launch
 
 /**
- * How far a press has to get before a release is allowed to spring it back.
- * A quick tap still plays almost the whole press.
- */
-internal const val PressReleaseThreshold = 0.75f
-
-/**
- * Drives [press] toward 1 while pressed and back to 0 on release, and [shove]
+ * Drives [press] toward 1 while pressed (or dragged) and back to 0 on release, and [shove]
  * (if given) after it on its own softer spring. Like M3's button group, a quick tap gets
  * most of the way out before springing back, so even a short press shows the
  * full bump.
@@ -40,11 +37,14 @@ fun PressSpring(
 ) {
     LaunchedEffect(interactionSource, press) {
         interactionSource.interactions
-            .scan(emptySet<PressInteraction.Press>()) { presses, interaction ->
+            .scan(emptySet<Interaction>()) { presses, interaction ->
                 when (interaction) {
                     is PressInteraction.Press -> presses + interaction
                     is PressInteraction.Release -> presses - interaction.press
                     is PressInteraction.Cancel -> presses - interaction.press
+                    is DragInteraction.Start -> presses + interaction
+                    is DragInteraction.Stop -> presses - interaction.start
+                    is DragInteraction.Cancel -> presses - interaction.start
                     else -> presses
                 }
             }
@@ -57,7 +57,7 @@ fun PressSpring(
                     launch { press.animateTo(1f, spatialSpec) }
                     if (shove != null) launch { shove.animateTo(1f, shoveSpec) }
                 } else {
-                    snapshotFlow { press.value }.first { it > PressReleaseThreshold }
+                    snapshotFlow { press.value }.first { it > GlassMotion.PressReleaseThreshold }
                     if (shove != null) launch { shove.animateTo(0f, shoveSpec) }
                     press.animateTo(0f, spatialSpec)
                 }

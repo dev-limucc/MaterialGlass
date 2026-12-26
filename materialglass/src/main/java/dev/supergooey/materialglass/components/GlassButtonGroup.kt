@@ -37,6 +37,7 @@ import dev.supergooey.materialglass.glass.GlassAppearance
 import dev.supergooey.materialglass.glass.GlassCorners
 import dev.supergooey.materialglass.glass.GlassGroup
 import dev.supergooey.materialglass.glass.GlassScope
+import dev.supergooey.materialglass.motion.GlassMotion
 import kotlin.math.roundToInt
 
 /**
@@ -129,7 +130,7 @@ fun GlassScope.GlassButtonGroup(
     val count = checked.size
     // The growth on the slow spring, the corners on the fast one, so the
     // shape leads and it reads as a squish.
-    val spatialSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    val spatialSpec = GlassMotion.pressSpec<Float>()
     val group = remember { GlassGroup(mergeRadius = 0.dp) }
 
     // 0 = at rest, 1 = fully pressed. Read only during measure, so a press
@@ -245,7 +246,7 @@ private fun GlassScope.GlassGroupButton(
     PressSpring(interactionSource, press, spatialSpec)
     val squish by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = GlassMotion.squishSpec(),
     )
 
     // 0 = unchecked, 1 = checked, on the split button's checked spring.

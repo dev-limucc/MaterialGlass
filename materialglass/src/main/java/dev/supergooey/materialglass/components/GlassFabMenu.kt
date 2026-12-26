@@ -72,6 +72,7 @@ import dev.supergooey.materialglass.glass.sizedFor
 import dev.supergooey.materialglass.glass.GlassCorners
 import dev.supergooey.materialglass.glass.GlassGroup
 import dev.supergooey.materialglass.glass.GlassScope
+import dev.supergooey.materialglass.motion.GlassMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -128,22 +129,22 @@ object GlassFabMenuDefaults {
      * Bouncy, so they overshoot when squished, and again coming back on
      * release. Same reactor spring as the media controls.
      */
-    val ShoveStiffness = 60f
-    const val ShoveDamping = 0.45f
+    val ShoveStiffness = GlassMotion.Shove.stiffness
+    val ShoveDamping = GlassMotion.Shove.dampingRatio
 
     /**
      * How far a traveling item reaches to blob, at the midpoint of its trip.
      * Same as the media controls: generous, so the beads stay stretched
      * between each other and the close button well into the trip.
      */
-    val TravelMergeRadius = 60.dp
+    val TravelMergeRadius = GlassMotion.TravelMergeRadius
 
     /**
      * The fraction of an item's collapse spent sliding before it starts to
      * shrink, so it's still full-size when it blobs into the close button.
      * Opening, the same remap means it's full-size by 65% of the way out.
      */
-    const val ShrinkDelay = 0.35f
+    const val ShrinkDelay = GlassMotion.ShrinkDelay
 
     /**
      * The fraction of an item's expansion it travels as a circle before it
@@ -151,17 +152,17 @@ object GlassFabMenuDefaults {
      * the bead has (mostly) pinched off from its neighbors, so the pill
      * unrolls as its own shape instead of smearing the goo sideways.
      */
-    const val WidenDelay = 0.6f
+    const val WidenDelay = GlassMotion.WidenDelay
 
     /**
      * The fraction of an item's collapse over which its icon and label fade
      * out: gone before it starts blobbing. Opening, they fade in only over the
      * last 20%, after it's pinched off and widened.
      */
-    const val ContentFadeEnd = 0.2f
+    const val ContentFadeEnd = GlassMotion.ContentFadeEnd
 
     /** Delay between consecutive items launching: bottom first out, top first in. */
-    const val StaggerDelayMillis = 40L
+    const val StaggerDelayMillis = GlassMotion.StaggerDelayMillis
 
     const val TintAlpha = 0.75f
 
@@ -173,11 +174,8 @@ object GlassFabMenuDefaults {
     val Appearance = GlassAppearance().sizedFor(ItemHeight)
 
     /** Bouncy out, calm in, as in the media controls. */
-    fun expansionSpec(expanding: Boolean, stiffness: Float = Spring.StiffnessVeryLow): AnimationSpec<Float> = spring(
-        dampingRatio = if (expanding) Spring.DampingRatioLowBouncy else Spring.DampingRatioNoBouncy,
-        stiffness = stiffness,
-        visibilityThreshold = 0.0001f,
-    )
+    fun expansionSpec(expanding: Boolean, stiffness: Float = Spring.StiffnessVeryLow): AnimationSpec<Float> =
+        GlassMotion.travel(out = expanding, stiffness = stiffness).spec()
 
 
     /**
@@ -420,13 +418,13 @@ fun GlassScope.GlassFabMenu(
         val count = state.itemCount
         state.expansions.forEachIndexed { i, expansion ->
             // Bottom first out, top first in.
-            val order = if (expanded) i else (count - 1 - i).coerceAtLeast(0)
+            val slot = GlassMotion.staggerDelay(i, count, out = expanded, step = staggerDelayMillis)
             // Only items still sitting at their start wait their turn. One a
             // re-tap catches mid-flight turns around right away, keeping its
             // velocity, instead of freezing for its stagger.
             val waiting = abs(expansion.value - (1f - target)) < 0.05f
             launch {
-                if (waiting) delay(order * staggerDelayMillis)
+                if (waiting) delay(slot)
                 expansion.animateTo(target, spec)
             }
         }
@@ -520,8 +518,7 @@ fun GlassScope.GlassFabMenu(
             val e = state.expansions[i].value
             // Travels as a circle, then unrolls into a pill. Clamped: the
             // bounce overshoots vertically, never wider than the content.
-            val widen = ((e - GlassFabMenuDefaults.WidenDelay) / (1f - GlassFabMenuDefaults.WidenDelay))
-                .coerceIn(0f, 1f)
+            val widen = GlassMotion.widen(e, GlassFabMenuDefaults.WidenDelay)
             val press = state.itemPresses[i].value.coerceAtLeast(0f)
             // Wider by the same factor its press makes it taller, toward
             // the leading edge (the trailing edge stays put).
@@ -579,13 +576,11 @@ fun GlassFabMenuScope.GlassFabMenuItem(
     val slot = remember { GlassFabMenuItemSlot() }
     val index = slot.index
     val e = state.expansionOf(index)
-    val collapse = 1f - e
-    val shrink = ((collapse - GlassFabMenuDefaults.ShrinkDelay) / (1f - GlassFabMenuDefaults.ShrinkDelay))
-        .coerceIn(0f, 1f)
-    val contentAlpha = (1f - collapse / GlassFabMenuDefaults.ContentFadeEnd).coerceIn(0f, 1f)
+    val shrink = GlassMotion.shrink(e, GlassFabMenuDefaults.ShrinkDelay)
+    val contentAlpha = GlassMotion.contentAlpha(e, GlassFabMenuDefaults.ContentFadeEnd)
     // Swells mid-trip only, so the bead stays bridged to the button and the
     // item below while it travels, and pinches off before it lands.
-    val travel = (4f * e * collapse).coerceIn(0f, 1f)
+    val travel = GlassMotion.bell(e)
     val out = expanded && contentAlpha > 0f
 
     val interactionSource = slot.interactionSource
@@ -602,13 +597,13 @@ fun GlassFabMenuScope.GlassFabMenuItem(
     PressSpring(
         interactionSource = interactionSource,
         press = state.itemPresses.getOrNull(index) ?: unplaced,
-        spatialSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
+        spatialSpec = GlassMotion.pressSpec(),
         shove = state.itemShoves.getOrNull(index),
         shoveSpec = spring(GlassFabMenuDefaults.ShoveDamping, GlassFabMenuDefaults.ShoveStiffness),
     )
     val squish by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = GlassMotion.squishSpec(),
     )
     val count = state.itemCount
     val isTop = index == count - 1
@@ -783,13 +778,13 @@ private fun GlassScope.GlassToggleFab(
     PressSpring(
         interactionSource = interactionSource,
         press = press,
-        spatialSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
+        spatialSpec = GlassMotion.pressSpec(),
         shove = shove,
         shoveSpec = spring(GlassFabMenuDefaults.ShoveDamping, GlassFabMenuDefaults.ShoveStiffness),
     )
     val squish by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = GlassMotion.squishSpec(),
     )
 
     val p = progress.value

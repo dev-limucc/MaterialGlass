@@ -3,6 +3,7 @@ package dev.supergooey.materialglass.components
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import dev.supergooey.materialglass.motion.GlassMotion
 
 /**
  * The press geometry every glass piece shares, taken from the split button:
@@ -24,7 +25,7 @@ object PressShape {
      * How much a fully pressed piece scales up. About the split button's
      * Medium label side (12dp on ~90dp).
      */
-    const val Scale = 1.12f
+    const val Scale = GlassMotion.PressScale
 
     /** How far a side [length] long grows when fully pressed. */
     fun growth(length: Float): Float = length * (Scale - 1f)

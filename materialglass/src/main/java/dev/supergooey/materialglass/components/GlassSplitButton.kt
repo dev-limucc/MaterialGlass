@@ -53,6 +53,7 @@ import dev.supergooey.materialglass.glass.sizedFor
 import dev.supergooey.materialglass.glass.GlassCorners
 import dev.supergooey.materialglass.glass.GlassGroup
 import dev.supergooey.materialglass.glass.GlassScope
+import dev.supergooey.materialglass.motion.GlassMotion
 import kotlin.math.round
 import kotlin.math.roundToInt
 
@@ -112,8 +113,8 @@ object GlassSplitButtonDefaults {
      * menu's (60 / 0.45): it still lags the press a little, so the seam
      * squeezes before it gives way, but it doesn't bounce back past its size.
      */
-    val ShoveStiffness = 150f
-    const val ShoveDamping = 0.9f
+    val ShoveStiffness = GlassMotion.CalmShove.stiffness
+    val ShoveDamping = GlassMotion.CalmShove.dampingRatio
 
     /**
      * The split button's springs come from M3's standard motion scheme, not
@@ -123,7 +124,7 @@ object GlassSplitButtonDefaults {
     val MotionScheme: androidx.compose.material3.MotionScheme = androidx.compose.material3.MotionScheme.standard()
 
     /** How the trailing side's corners, tint and icon move into and out of checked. */
-    const val CheckedDamping = 0.9f
+    val CheckedDamping = GlassMotion.Checked.dampingRatio
 
     const val TintAlpha = 0.75f
 
@@ -159,11 +160,7 @@ object GlassSplitButtonDefaults {
     fun appearance(size: GlassButtonSize): GlassAppearance = Appearance.sizedFor(size.height)
 
     /** Barely any overshoot either way. */
-    fun checkedSpec(stiffness: Float = Spring.StiffnessMediumLow) = spring(
-        dampingRatio = CheckedDamping,
-        stiffness = stiffness,
-        visibilityThreshold = 0.0001f,
-    )
+    fun checkedSpec(stiffness: Float = Spring.StiffnessMediumLow) = GlassMotion.Checked.copy(stiffness = stiffness).spec()
 
     /** M3's leading padding for a label (and optional icon). */
     fun leadingContentPadding(size: GlassButtonSize) =

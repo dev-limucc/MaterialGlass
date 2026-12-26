@@ -39,6 +39,7 @@ import dev.supergooey.materialglass.glass.sizedFor
 import dev.supergooey.materialglass.glass.GlassCorners
 import dev.supergooey.materialglass.glass.GlassGroup
 import dev.supergooey.materialglass.glass.GlassScope
+import dev.supergooey.materialglass.motion.GlassMotion
 import kotlin.math.roundToInt
 
 object GlassMediaControlsDefaults {
@@ -64,29 +65,29 @@ object GlassMediaControlsDefaults {
      * blobs into them) before they're shoved clear. Bouncy, so they overshoot
      * a little when shoved, and again when they come back on release.
      */
-    val ShoveStiffness = 60f
-    const val ShoveDamping = 0.45f
+    val ShoveStiffness = GlassMotion.Shove.stiffness
+    val ShoveDamping = GlassMotion.Shove.dampingRatio
 
     /**
      * How far the group reaches to blob while the side buttons travel, at the
      * midpoint of the trip. Like the toolbar's FAB, they bridge to the play
      * button on the way in and pinch off on the way out.
      */
-    val TravelMergeRadius = 60.dp
+    val TravelMergeRadius = GlassMotion.TravelMergeRadius
 
     /**
      * The fraction of the collapse spent sliding before the side buttons
      * start shrinking, so they're still full-size when they blob into the
      * play button. Same as the toolbar's FAB.
      */
-    const val ShrinkDelay = 0.35f
+    const val ShrinkDelay = GlassMotion.ShrinkDelay
 
     /**
      * The fraction of the collapse over which the side icons fade out: gone
      * before the containers start blobbing into the play button. Expanding,
      * they fade in only once the containers have pinched off.
      */
-    const val IconFadeEnd = 0.2f
+    const val IconFadeEnd = GlassMotion.ContentFadeEnd
 
     /** How strongly the container colors tint the glass, as in the floating toolbar. */
     const val TintAlpha = 0.75f
@@ -162,7 +163,7 @@ fun GlassScope.GlassMediaControls(
     tintAlpha: Float = GlassMediaControlsDefaults.TintAlpha,
     expansionStiffness: Float = Spring.StiffnessVeryLow,
 ) {
-    val spatialSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    val spatialSpec = GlassMotion.pressSpec<Float>()
     val sidePressGrowth = PressShape.growth(GlassMediaControlsDefaults.SideWidth)
     val playPressGrowth = PressShape.growth(GlassMediaControlsDefaults.PlayWidth)
     val pressedCorner = PressShape.corner(GlassMediaControlsDefaults.Height)
@@ -187,27 +188,17 @@ fun GlassScope.GlassMediaControls(
     // merges them into the play button smoothly.
     val expansion by animateFloatAsState(
         targetValue = if (playing) 1f else 0f,
-        animationSpec = spring(
-            dampingRatio = if (playing) {
-                Spring.DampingRatioLowBouncy
-            } else {
-                Spring.DampingRatioNoBouncy
-            },
-            stiffness = expansionStiffness,
-            visibilityThreshold = 0.0001f,
-        ),
+        animationSpec = GlassMotion.travel(out = playing, stiffness = expansionStiffness).spec(),
     )
-    val collapse = 1f - expansion
-    val shrink = ((collapse - GlassMediaControlsDefaults.ShrinkDelay) /
-        (1f - GlassMediaControlsDefaults.ShrinkDelay)).coerceIn(0f, 1f)
-    val sideIconAlpha = (1f - collapse / GlassMediaControlsDefaults.IconFadeEnd).coerceIn(0f, 1f)
+    val shrink = GlassMotion.shrink(expansion, GlassMediaControlsDefaults.ShrinkDelay)
+    val sideIconAlpha = GlassMotion.contentAlpha(expansion, GlassMediaControlsDefaults.IconFadeEnd)
     // Swells mid-trip only, so the buttons blob while traveling but sit
     // crisp (merging only under a press) once out.
-    val travel = (4f * expansion * collapse).coerceIn(0f, 1f)
+    val travel = GlassMotion.bell(expansion)
     SideEffect { group.mergeRadius = travelMergeRadius * travel }
 
     val sideTint = colors.sideContainerColor.copy(alpha = tintAlpha)
-    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>()
+    val effectsSpec = GlassMotion.tintSpec<Color>()
     val playTint by animateColorAsState(
         targetValue = if (playing) {
             colors.playingContainerColor.copy(alpha = tintAlpha)
@@ -257,7 +248,7 @@ fun GlassScope.GlassMediaControls(
                 appearance = appearance,
                 onClick = { onPlayingChange(!playing) },
             ) {
-                Crossfade(playing, animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) { isPlaying ->
+                Crossfade(playing, animationSpec = GlassMotion.iconSwapSpec()) { isPlaying ->
                     MediaIcon(
                         icon = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                         contentDescription = if (isPlaying) "Pause" else "Play",
@@ -375,7 +366,7 @@ private fun GlassScope.MediaButton(
     // The spring can overshoot below 0; the shader clamps each radius.
     val corner by animateDpAsState(
         targetValue = if (pressed) pressedCorner else restCorner,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = GlassMotion.squishSpec(),
     )
 
     Box(

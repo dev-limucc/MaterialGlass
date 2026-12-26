@@ -3,8 +3,6 @@ package dev.supergooey.materialglass.components
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
@@ -57,6 +55,7 @@ import dev.supergooey.materialglass.glass.sizedFor
 import dev.supergooey.materialglass.glass.GlassCorners
 import dev.supergooey.materialglass.glass.GlassGroup
 import dev.supergooey.materialglass.glass.GlassScope
+import dev.supergooey.materialglass.motion.GlassMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
@@ -129,7 +128,7 @@ object GlassRadialMenuDefaults {
      * How far an item reaches to blob: at the midpoint of its trip out, and
      * for most of its trip back in. As in the FAB menu.
      */
-    val TravelMergeRadius = 60.dp
+    val TravelMergeRadius = GlassMotion.TravelMergeRadius
 
     /**
      * The selected item's neighbors give way along the arc, like the FAB
@@ -142,16 +141,16 @@ object GlassRadialMenuDefaults {
     const val ShoveSquish = 0.1f
 
     /** The neighbors giving way: softer than the selection, so they lag it, and bouncy. */
-    val ShoveSpec: AnimationSpec<Float> = spring(dampingRatio = 0.45f, stiffness = 180f)
+    val ShoveSpec: AnimationSpec<Float> = GlassMotion.RadialShove.spec()
 
     /**
      * Heading out, an item stays shrunk for the first part of its trip,
      * full size by 65% of the way out.
      */
-    const val ShrinkDelay = 0.35f
+    const val ShrinkDelay = GlassMotion.ShrinkDelay
 
     /** Heading out, the icon fades in over the last of the trip. */
-    const val ContentFadeEnd = 0.2f
+    const val ContentFadeEnd = GlassMotion.ContentFadeEnd
 
     /** Between consecutive items heading out, left first. */
     const val StaggerDelayMillis = 30L
@@ -172,29 +171,19 @@ object GlassRadialMenuDefaults {
     val Appearance = GlassAppearance().sizedFor(AnchorSize)
 
     /** Bouncy out; back in calm and fairly quick, slow enough to see the goo. */
-    fun expansionSpec(expanding: Boolean): AnimationSpec<Float> = spring(
-        dampingRatio = if (expanding) Spring.DampingRatioLowBouncy else Spring.DampingRatioNoBouncy,
-        stiffness = if (expanding) Spring.StiffnessLow else 700f,
-        visibilityThreshold = 0.0001f,
-    )
+    fun expansionSpec(expanding: Boolean): AnimationSpec<Float> =
+        (if (expanding) GlassMotion.RadialExpand else GlassMotion.RadialCollapse).spec()
 
     /** Closing: every item and the lens shrink away in place, together. */
-    val DismissSpec: AnimationSpec<Float> = spring(
-        dampingRatio = Spring.DampingRatioNoBouncy,
-        stiffness = 600f,
-        visibilityThreshold = 0.0001f,
-    )
+    val DismissSpec: AnimationSpec<Float> = GlassMotion.RadialDismiss.spec()
 
     /** The scrim, the lift and the anchor: a little bounce up, none coming down. */
-    fun progressSpec(opening: Boolean): AnimationSpec<Float> = spring(
-        dampingRatio = if (opening) 0.65f else Spring.DampingRatioNoBouncy,
-        stiffness = if (opening) 400f else Spring.StiffnessMediumLow,
-        visibilityThreshold = 0.0001f,
-    )
+    fun progressSpec(opening: Boolean): AnimationSpec<Float> =
+        (if (opening) GlassMotion.RadialOpen else GlassMotion.RadialClose).spec()
 
 
     /** The selected item's growth, shape and color. */
-    val SelectionSpec: AnimationSpec<Float> = spring(dampingRatio = 0.55f, stiffness = 500f)
+    val SelectionSpec: AnimationSpec<Float> = GlassMotion.RadialSelection.spec()
 
     @Composable
     fun colors(
@@ -614,17 +603,16 @@ private fun GlassScope.RadialItem(
     )
 
     val e = state.expansions[index].value
-    val collapse = 1f - e
-    val shrink = ((collapse - d.ShrinkDelay) / (1f - d.ShrinkDelay)).coerceIn(0f, 1f)
+    val shrink = GlassMotion.shrink(e, d.ShrinkDelay)
     val dismiss = state.dismissal.value.coerceIn(0f, 1f)
     val itemScale = (1f - shrink) * (1f - dismiss)
-    val contentAlpha = (1f - collapse / d.ContentFadeEnd).coerceIn(0f, 1f) *
+    val contentAlpha = GlassMotion.contentAlpha(e, d.ContentFadeEnd) *
         (1f - dismiss / d.DismissContentFadeEnd).coerceIn(0f, 1f)
     // Out: swells mid-trip only, bridged to the lens while it travels,
     // separate at both ends. Selecting never merges it into its neighbors.
     // Dismissing, the reach goes with the size: a shape shrunk to nothing
     // still bulks up the blob by its reach.
-    val travel = (4f * e * collapse).coerceIn(0f, 1f)
+    val travel = GlassMotion.bell(e)
     val merge = d.TravelMergeRadius * travel * (1f - dismiss)
 
     // The bounce may overshoot the growth a little; never below rest size.

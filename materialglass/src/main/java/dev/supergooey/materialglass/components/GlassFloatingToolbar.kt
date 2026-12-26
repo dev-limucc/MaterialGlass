@@ -76,6 +76,7 @@ import dev.supergooey.materialglass.glass.sizedFor
 import dev.supergooey.materialglass.glass.GlassCorners
 import dev.supergooey.materialglass.glass.GlassGroup
 import dev.supergooey.materialglass.glass.GlassScope
+import dev.supergooey.materialglass.motion.GlassMotion
 import kotlin.math.round
 
 object GlassFloatingToolbarDefaults {
@@ -108,35 +109,35 @@ object GlassFloatingToolbarDefaults {
      * Items widening and narrowing as the selection moves. All on the same
      * spring, so one grows exactly as much as another shrinks.
      */
-    val ItemWidthSpec: AnimationSpec<Dp> = spring(dampingRatio = 0.8f, stiffness = 380f)
+    val ItemWidthSpec: AnimationSpec<Dp> = GlassMotion.SelectionResize.specOf()
 
     /**
      * The selection pill's slide. The edge leading the way is on the stiffer
      * spring and the trailing edge catches up on the softer one, so the pill
      * stretches toward where it's going and settles back, like iOS's.
      */
-    val SelectionLeadingSpec: AnimationSpec<Float> = spring(dampingRatio = 0.7f, stiffness = 700f)
-    val SelectionTrailingSpec: AnimationSpec<Float> = spring(dampingRatio = 0.8f, stiffness = 300f)
+    val SelectionLeadingSpec: AnimationSpec<Float> = GlassMotion.SelectionLeading.spec()
+    val SelectionTrailingSpec: AnimationSpec<Float> = GlassMotion.SelectionTrailing.spec()
 
     /** Pill to FAB. */
     val FabGap = 8.dp
 
     /** The pill giving way to a FAB press: softer and bouncier than the press. */
-    val ShoveStiffness = 60f
-    const val ShoveDamping = 0.45f
+    val ShoveStiffness = GlassMotion.Shove.stiffness
+    val ShoveDamping = GlassMotion.Shove.dampingRatio
 
     /**
      * How far the FAB reaches to blob with the pill, at the midpoint of its
      * trip. 0 at both ends, so the two are separate shapes at rest. Same as
      * the media controls and the FAB menu.
      */
-    val TravelMergeRadius = 60.dp
+    val TravelMergeRadius = GlassMotion.TravelMergeRadius
 
     /** The fraction of the tuck the FAB slides at full size before it shrinks away. */
-    const val ShrinkDelay = 0.35f
+    const val ShrinkDelay = GlassMotion.ShrinkDelay
 
     /** The fraction of the tuck over which the FAB's icon fades out, before any blobbing. */
-    const val ContentFadeEnd = 0.2f
+    const val ContentFadeEnd = GlassMotion.ContentFadeEnd
 
     const val TintAlpha = 0.75f
 
@@ -152,11 +153,8 @@ object GlassFloatingToolbarDefaults {
     const val ExpansionStiffness = Spring.StiffnessVeryLow
 
     /** Bouncy coming out, calm tucking in. Same spring as the media controls. */
-    fun expansionSpec(expanding: Boolean, stiffness: Float = ExpansionStiffness): AnimationSpec<Float> = spring(
-        dampingRatio = if (expanding) Spring.DampingRatioLowBouncy else Spring.DampingRatioNoBouncy,
-        stiffness = stiffness,
-        visibilityThreshold = 0.0001f,
-    )
+    fun expansionSpec(expanding: Boolean, stiffness: Float = ExpansionStiffness): AnimationSpec<Float> =
+        GlassMotion.travel(out = expanding, stiffness = stiffness).spec()
 
     /**
      * The FAB menu's primary set, as in [GlassMediaControlsDefaults.colors]:
@@ -603,21 +601,20 @@ private fun GlassScope.GlassToolbarFab(
     PressSpring(
         interactionSource = interactionSource,
         press = press,
-        spatialSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
+        spatialSpec = GlassMotion.pressSpec(),
         shove = shove,
         shoveSpec = spring(d.ShoveDamping, d.ShoveStiffness),
     )
     val squish by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        animationSpec = GlassMotion.squishSpec(),
     )
 
     val e = expansion.value
-    val collapse = 1f - e
-    val shrink = ((collapse - d.ShrinkDelay) / (1f - d.ShrinkDelay)).coerceIn(0f, 1f)
+    val shrink = GlassMotion.shrink(e, d.ShrinkDelay)
     // Swells mid-trip only: bridged to the pill while it slides, separate at
     // both ends.
-    val travel = (4f * e * collapse).coerceIn(0f, 1f)
+    val travel = GlassMotion.bell(e)
 
     Box(
         modifier = Modifier
@@ -633,7 +630,7 @@ private fun GlassScope.GlassToolbarFab(
             // the draw phase: gone in the first 20% of the tuck, back only in
             // the last 20% coming out.
             .graphicsLayer {
-                alpha = (1f - (1f - expansion.value) / d.ContentFadeEnd).coerceIn(0f, 1f)
+                alpha = GlassMotion.contentAlpha(expansion.value, d.ContentFadeEnd)
             }
             .then(if (enabled) Modifier else Modifier.clearAndSetSemantics {})
             .clickable(
