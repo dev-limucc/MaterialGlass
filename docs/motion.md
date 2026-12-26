@@ -3,6 +3,9 @@
 What makes glass components feel good, so new components can reuse it. How
 they look (color, sizes, glass) is in [appearance.md](appearance.md).
 
+Every number here has a name in `GlassMotion`
+(`dev.supergooey.materialglass.motion`). Use those rather than new ones.
+
 The idea in one line: **Material 3 Expressive's shapes, color roles and
 spring motion, rendered as one liquid glass surface that gets gooey while it
 moves and goes crisp when it rests.**
@@ -53,13 +56,20 @@ The finger drives an **actor** on a stiffer spring. Everything it affects
 
 | Role | Spring |
 |---|---|
-| Actor (the pressed piece) | Material's slow spatial spring |
-| Reactors (its neighbors) | stiffness 60, damping 0.45 |
+| Actor (the pressed piece) | `Press`: Material's slow spatial spring |
+| Reactors (its neighbors) | `Shove`: stiffness 60, damping 0.45 |
 
 The difference between the two springs is what you feel. The actor grows
 into the gap before the neighbors move, so the gap squeezes first; then the
 neighbors get pushed clear, overshoot, and bounce back on release.
 **Neighbors always give way.**
+
+**The same idea moves a selection.** A pill, a switch's bead or a slider's
+thumb has two edges, and each gets a spring: the front one
+(`SelectionLeading`) is stiffer than the back one (`SelectionTrailing`). The
+piece stretches as it sets off and gathers itself up as it lands. Clear its
+tint on the way (by the bell of its own progress) and it's a lens passing
+over what's under it.
 
 **Total size stays the same along the axis the pieces are lined up on.** A
 row trades width; a column trades height. A pressed piece splits its growth
@@ -72,12 +82,13 @@ Don't run a separate timer for each sub-animation. Drive a piece from **one
 spring value** (`expansion`, 0 to 1) and remap ranges off it:
 
 ```kotlin
-val collapse = 1f - expansion
-val shrink   = ((collapse - 0.35f) / 0.65f).coerceIn(0f, 1f)  // starts 35% into the collapse
-val widen    = ((expansion - 0.6f) / 0.4f).coerceIn(0f, 1f)   // starts 60% into the expand
-val alpha    = (1f - collapse / 0.2f).coerceIn(0f, 1f)        // content gone in the first 20%
-val travel   = (4f * expansion * collapse).coerceIn(0f, 1f)   // the merge bell
+val shrink = GlassMotion.shrink(expansion)        // starts 35% into the collapse
+val widen  = GlassMotion.widen(expansion)         // starts 60% into the expand
+val alpha  = GlassMotion.contentAlpha(expansion)  // content gone in the first 20%
+val travel = GlassMotion.bell(expansion)          // the merge bell, 4t(1 - t)
 ```
+
+They're all `GlassMotion.phase(t, from, to)`, for a range of your own.
 
 That gives a fixed order that stays in sync even when interrupted halfway:
 
@@ -190,6 +201,79 @@ lambdas, not as values read in composition.
 
 ---
 
+## Springs and their beziers
+
+The components run on springs, because a spring interrupted halfway turns
+around with the speed it has. A curve with a duration can't do that. But for
+a one-way run from rest, in CSS, a View animator or a design tool, each
+spring has a cubic-bezier fitted to it: `GlassMotion.Press.bezier`.
+
+| `GlassMotion` | Damping / stiffness | Closest cubic-bezier | ms | Overshoot | Off by |
+|---|---|---|--:|--:|--:|
+| `Press` | 0.8 / 200 | `cubic-bezier(0.242, 0.164, 0.19, 1.195)` | 456 | 1.5% | 1.0% |
+| `Squish` | 0.6 / 800 | `cubic-bezier(0.292, 0.234, 0.196, 1.433)` | 216 | 9.5% | 1.5% |
+| `Shove` | 0.45 / 60 | `cubic-bezier(0.303, 0.201, 0.297, 1.742)` | 704 | 20.5% | 4.2% |
+| `CalmPress` | 0.9 / 300 | `cubic-bezier(0.228, 0.102, 0.238, 1)` | 324 | 0.2% | 0.6% |
+| `CalmSquish` | 0.9 / 1400 | `cubic-bezier(0.228, 0.102, 0.238, 1)` | 150 | 0.2% | 0.6% |
+| `CalmShove` | 0.9 / 150 | `cubic-bezier(0.228, 0.102, 0.238, 1)` | 458 | 0.2% | 0.6% |
+| `SelectionLeading` | 0.7 / 700 | `cubic-bezier(0.268, 0.213, 0.18, 1.303)` | 242 | 4.6% | 1.2% |
+| `SelectionTrailing` | 0.8 / 300 | `cubic-bezier(0.242, 0.164, 0.19, 1.195)` | 372 | 1.5% | 0.9% |
+| `SelectionResize` | 0.8 / 380 | `cubic-bezier(0.242, 0.164, 0.19, 1.195)` | 331 | 1.5% | 1.0% |
+| `Checked` | 0.9 / 400 | `cubic-bezier(0.228, 0.102, 0.238, 1)` | 281 | 0.2% | 0.7% |
+| `Expand` | 0.75 / 50 | `cubic-bezier(0.256, 0.194, 0.181, 1.25)` | 916 | 2.8% | 1.1% |
+| `Collapse` | 1.0 / 50 | `cubic-bezier(0.226, 0.17, 0.149, 0.997)` | 990 | 0.0% | 1.0% |
+| `QuickExpand` | 0.75 / 200 | `cubic-bezier(0.256, 0.194, 0.181, 1.25)` | 458 | 2.8% | 1.1% |
+| `QuickCollapse` | 1.0 / 400 | `cubic-bezier(0.226, 0.17, 0.149, 0.997)` | 350 | 0.0% | 1.0% |
+| `Pop` | 0.6 / 400 | `cubic-bezier(0.292, 0.234, 0.196, 1.433)` | 305 | 9.5% | 1.5% |
+| `RadialExpand` | 0.75 / 200 | `cubic-bezier(0.256, 0.194, 0.181, 1.25)` | 458 | 2.8% | 1.1% |
+| `RadialCollapse` | 1.0 / 700 | `cubic-bezier(0.226, 0.17, 0.149, 0.997)` | 265 | 0.0% | 1.0% |
+| `RadialDismiss` | 1.0 / 600 | `cubic-bezier(0.226, 0.17, 0.149, 0.997)` | 286 | 0.0% | 1.0% |
+| `RadialOpen` | 0.65 / 400 | `cubic-bezier(0.282, 0.23, 0.186, 1.363)` | 314 | 6.8% | 1.5% |
+| `RadialClose` | 1.0 / 400 | `cubic-bezier(0.226, 0.17, 0.149, 0.997)` | 350 | 0.0% | 1.0% |
+| `RadialSelection` | 0.55 / 500 | `cubic-bezier(0.304, 0.252, 0.222, 1.517)` | 264 | 12.6% | 1.6% |
+| `RadialShove` | 0.45 / 180 | `cubic-bezier(0.303, 0.201, 0.297, 1.742)` | 406 | 20.5% | 4.2% |
+| `Tint` | 1.0 / 1600 | `cubic-bezier(0.226, 0.17, 0.149, 0.997)` | 175 | 0.0% | 1.0% |
+| `IconSwap` | 1.0 / 3800 | `cubic-bezier(0.226, 0.17, 0.149, 0.997)` | 114 | 0.0% | 1.1% |
+
+**Overshoot** is the spring's own. **Off by** is the furthest the bezier ever
+gets from the spring, as a share of the whole travel, worked out by comparing
+the two curves at 400 moments.
+
+What a bezier can't do:
+
+- **Bounce twice.** A cubic-bezier crosses its end once and comes back to it.
+  At a damping of 0.55 and up, a spring's second swing is under 2% of the
+  travel and nobody misses it. `Shove`, `RadialShove` and anything looser
+  lose theirs: they go past the end by 20% as they should, but don't dip
+  below it afterwards. That's most of their error.
+- **Turn around.** Interrupted, it starts again from a standstill.
+
+When the bounce matters, use the whole curve: `spring.easing` over
+`spring.durationMillis` in Compose or a View, `spring.cssLinear()` for a CSS
+`linear()`:
+
+```kotlin
+GlassMotion.Shove.cssLinear() // linear(0, 0.101, 0.335, 0.611, …), over 1508 ms
+GlassMotion.Press.bezier.css  // cubic-bezier(0.242, 0.164, 0.19, 1.195)
+
+val b = GlassMotion.Press.bezier
+animator.interpolator = PathInterpolator(b.x1, b.y1, b.x2, b.y2)
+animator.duration = b.durationMillis.toLong()
+```
+
+A spring's shape depends on its damping only; the stiffness just runs it
+faster, by its square root. So a spring four times as stiff has the same
+bezier at half the duration, and `GlassSpring(damping, stiffness)` gives you
+the curve for any other spring. The fit covers dampings from 0.4 to 1.
+
+`Press`, `Squish`, `Tint` and `IconSwap` are Material's expressive motion
+scheme, and the `Calm…` ones its standard scheme (with a `Shove` to match).
+Inside a theme the components ask the theme for its scheme, so an app that
+sets the standard one gets the calm springs. The **Motion** page in the
+sample app draws each spring over its bezier.
+
+---
+
 ## Cheat sheet
 
 | What | Value |
@@ -197,6 +281,7 @@ lambdas, not as values read in composition.
 | Press growth (actor) | Slow spatial spring, 1.12× uniform |
 | Neighbor shove (reactor) | stiffness 60, damping 0.45 |
 | Corner morph | Fast spatial spring |
+| Selection's front edge, back edge | damping 0.7 / stiffness 700, 0.8 / 300 |
 | Pressed corner | 8 / 12 / 16 / 20 / 24dp at 32 / 40 / 56 / 96 / 136dp tall |
 | Expand (out) | Low bouncy, very low stiffness |
 | Collapse (in) | No bounce, very low stiffness |
@@ -218,6 +303,7 @@ lambdas, not as values read in composition.
 - [ ] Actor/reactor spring pair; neighbors squish and get pushed; total size constant along the layout axis
 - [ ] One expansion driver per piece, remapped into sub-phases (content fade → travel → widen or shrink)
 - [ ] Bouncy out, calm in; staggered pieces reverse mid-flight without waiting
+- [ ] Springs and thresholds from `GlassMotion`, named in the component's defaults
 - [ ] Taps play the full press (0.75 threshold)
 - [ ] Sibling pieces: sweep press with haptic ticks and sticky hit-testing
 - [ ] Animated values read in layout and draw only; round edges, not sizes

@@ -40,6 +40,9 @@ A component draws from **one Material color family**, primary by default:
   when they become a close button.
 - **Pressed:** every piece squishes to one even rounded rect, with a corner
   that steps with height (see [motion.md](motion.md#6-one-press-formula-for-every-piece)).
+- **On is rounder or squarer, never the same:** a checked checkbox rounds
+  off, a selected chip squares off. With the tint, that's two signs of state,
+  so neither depends on telling colors apart.
 - **State is shape:** a piece can change shape with its state, like a play
   button that's a pill while paused and a rounded rect while playing.
 
@@ -51,6 +54,16 @@ A component draws from **one Material color family**, primary by default:
 | Floating toolbar bar | 64dp tall, hugging its buttons with 8dp padding |
 | FABs | 56dp / 16dp corner, 80dp / 20dp, 96dp / 28dp |
 | Menu items | 56dp-tall pills, hugging their content |
+| Switch | 52×32dp track, 24dp bead |
+| Checkbox, radio button | 24dp, with a 12dp bead in the radio button |
+| Slider | 8dp rail, 40×28dp bead |
+| Segmented control | 44dp tall, its pill 4dp in |
+| Chips | 32dp tall |
+| Stepper | 48dp tall, 4dp gaps |
+| Search bar | 56dp tall |
+
+Anything under 48dp keeps a 48dp touch target around it, except a chip's
+remove button, which is as tall as its chip.
 
 - A menu's FAB reads best at the middle size; a toolbar's FAB at the
   smallest, beside its 64dp bar.
@@ -70,8 +83,30 @@ A component draws from **one Material color family**, primary by default:
 The bevel was tuned on 96dp pieces. On smaller pieces it's a bigger share of
 the shape and reads more warped, so scale it with the piece's height.
 
-**Glass floats above content.** Put it only on the fixed, floating layer
-(toolbars, FABs, controls), never on content that scrolls.
+**Glass floats above content.** Put captured glass (`GlassScope`) only on the
+fixed, floating layer (toolbars, FABs, controls), never on content that
+scrolls: it draws over everything, ignores the list's clip, and each piece
+costs a pass over what's behind it.
+
+### Inline glass, for controls in content
+
+A switch in a settings row is a control too, and it has to scroll. Wrap it in
+`InlineGlass`: the same component, drawn in place.
+
+| | `GlassScope` | `InlineGlass` |
+|---|---|---|
+| Backdrop | Captured: bends and blurs the real pixels | Computed: shows them through its tint, and bends only what its component describes |
+| Draws | In an overlay, over the whole scope | Where it is: scrolls, clips and fades with its parents |
+| Merging | Yes, within a `GlassGroup` | No |
+| Use for | What floats, and anything whose pieces come out of each other | Controls in rows, cards and sheets, any number of them |
+
+What's described is always the component's own: the rail under a slider's
+bead, the track under a switch's. It's a round-ended bar in two colors, which
+the shader can bend exactly without a texture. The rest of the look (bevel,
+rim light, tint) is the same, so the two kinds can share a screen.
+
+It's still a shader per piece. If a list has hundreds on screen at once,
+measure it.
 
 ## Backdrops for judging glass
 
