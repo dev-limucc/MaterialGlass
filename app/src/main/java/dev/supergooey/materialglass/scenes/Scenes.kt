@@ -2,24 +2,50 @@ package dev.supergooey.materialglass.scenes
 
 import androidx.annotation.DrawableRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.CallToAction
+import androidx.compose.material.icons.rounded.CheckBox
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.DonutLarge
+import androidx.compose.material.icons.rounded.Exposure
+import androidx.compose.material.icons.rounded.LinearScale
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SmartButton
+import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.ToggleOn
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ViewColumn
 import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.supergooey.materialglass.R
+import dev.supergooey.materialglass.playground.BadgePlayground
 import dev.supergooey.materialglass.playground.ButtonGroupPlayground
+import dev.supergooey.materialglass.playground.ButtonPlayground
+import dev.supergooey.materialglass.playground.CheckboxPlayground
+import dev.supergooey.materialglass.playground.ChipPlayground
 import dev.supergooey.materialglass.playground.FabMenuPlayground
 import dev.supergooey.materialglass.playground.FloatingToolbarPlayground
 import dev.supergooey.materialglass.playground.IconButtonPlayground
 import dev.supergooey.materialglass.playground.MediaControlsPlayground
+import dev.supergooey.materialglass.playground.MenuPlayground
 import dev.supergooey.materialglass.playground.RadialMenuPlayground
+import dev.supergooey.materialglass.playground.RadioPlayground
+import dev.supergooey.materialglass.playground.SearchBarPlayground
+import dev.supergooey.materialglass.playground.SegmentedControlPlayground
+import dev.supergooey.materialglass.playground.SliderPlayground
+import dev.supergooey.materialglass.playground.SnackbarPlayground
 import dev.supergooey.materialglass.playground.SplitButtonPlayground
+import dev.supergooey.materialglass.playground.StepperPlayground
+import dev.supergooey.materialglass.playground.SwitchPlayground
 
 /** A prototype: a whole screen built from the glass components, in an app's clothes. */
 enum class Prototype(
@@ -67,6 +93,24 @@ enum class ComponentPage(
         icon = Icons.Rounded.Dashboard,
         content = { ComponentLineupScene() },
     ),
+    Controls(
+        title = "All controls",
+        description = "The other half of the lineup: everything small.",
+        icon = Icons.Rounded.Tune,
+        content = { ComponentLineupScene(controls = true) },
+    ),
+    InList(
+        title = "In a list",
+        description = "The same controls as inline glass, in scrolling rows.",
+        icon = Icons.AutoMirrored.Rounded.List,
+        content = { InListScene() },
+    ),
+    Motion(
+        title = "Motion",
+        description = "Every spring, and the cubic-bezier closest to it.",
+        icon = Icons.Rounded.Animation,
+        content = { MotionScene() },
+    ),
     SplitButton(
         title = "Split button",
         description = "Icon and label, in every size and style.",
@@ -108,6 +152,78 @@ enum class ComponentPage(
         description = "Long-press menu that fans out under the finger.",
         icon = Icons.Rounded.DonutLarge,
         content = { RadialMenuPlayground() },
+    ),
+    Button(
+        title = "Button",
+        description = "Label and icon, in the five sizes.",
+        icon = Icons.Rounded.TouchApp,
+        content = { ButtonPlayground() },
+    ),
+    Switch(
+        title = "Switch",
+        description = "A bead that stretches across its track.",
+        icon = Icons.Rounded.ToggleOn,
+        content = { SwitchPlayground() },
+    ),
+    Checkbox(
+        title = "Checkbox",
+        description = "A tick that draws itself, or a dash.",
+        icon = Icons.Rounded.CheckBox,
+        content = { CheckboxPlayground() },
+    ),
+    Radio(
+        title = "Radio buttons",
+        description = "One bead travels between the rings.",
+        icon = Icons.Rounded.RadioButtonChecked,
+        content = { RadioPlayground() },
+    ),
+    Slider(
+        title = "Slider",
+        description = "A bead that clears into a lens; one or two.",
+        icon = Icons.Rounded.LinearScale,
+        content = { SliderPlayground() },
+    ),
+    SegmentedControl(
+        title = "Segmented control",
+        description = "One pill slides between the segments.",
+        icon = Icons.Rounded.ViewColumn,
+        content = { SegmentedControlPlayground() },
+    ),
+    Chip(
+        title = "Chips",
+        description = "Filter, assist and input.",
+        icon = Icons.AutoMirrored.Rounded.Label,
+        content = { ChipPlayground() },
+    ),
+    Stepper(
+        title = "Stepper",
+        description = "Minus, value, plus: they shove each other.",
+        icon = Icons.Rounded.Exposure,
+        content = { StepperPlayground() },
+    ),
+    SearchBar(
+        title = "Search bar",
+        description = "A button that unrolls into a field.",
+        icon = Icons.Rounded.Search,
+        content = { SearchBarPlayground() },
+    ),
+    Menu(
+        title = "Menu",
+        description = "A panel that comes out of its button.",
+        icon = Icons.Rounded.MoreVert,
+        content = { MenuPlayground() },
+    ),
+    Badge(
+        title = "Badge",
+        description = "Pops up, and swells when it changes.",
+        icon = Icons.Rounded.Notifications,
+        content = { BadgePlayground() },
+    ),
+    Snackbar(
+        title = "Snackbar",
+        description = "Rises as a bead and unrolls.",
+        icon = Icons.Rounded.Sms,
+        content = { SnackbarPlayground() },
     ),
 }
 

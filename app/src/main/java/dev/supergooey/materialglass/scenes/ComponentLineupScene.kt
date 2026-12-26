@@ -39,6 +39,7 @@ import dev.supergooey.materialglass.components.GlassFloatingToolbarDefaults
 import dev.supergooey.materialglass.components.GlassHorizontalFloatingToolbar
 import dev.supergooey.materialglass.components.GlassMediaControls
 import dev.supergooey.materialglass.components.GlassMediaControlsDefaults
+import dev.supergooey.materialglass.components.GlassSegmentedControl
 import dev.supergooey.materialglass.components.GlassSplitButton
 import dev.supergooey.materialglass.components.GlassSplitButtonDefaults
 import dev.supergooey.materialglass.components.GlassButtonSize
@@ -47,12 +48,14 @@ import dev.supergooey.materialglass.ui.theme.SharedTheme
 import dev.supergooey.materialglass.ui.theme.ThemeSettings
 import dev.supergooey.materialglass.playground.SampleToolbarButtons
 
+private val LineupTabs = listOf("Pieces", "Controls")
+
 private val GroupLabels = listOf("Day", "Week", "Month")
 
 private val ControlsSpacing = 32.dp
 
-/** From the status bar to the split button. */
-private val TopGap = 48.dp
+/** From the status bar to the split button, past the tabs. */
+private val TopGap = 72.dp
 
 /** From the bottom of the group to the nav bar. */
 private val BottomGap = 64.dp
@@ -64,9 +67,15 @@ private val BottomGap = 64.dp
  * it. Side buttons out of the play button, FAB out of the pill, items out of
  * the FAB, for comparing all three side by side, with the split button and
  * button group up top.
+ *
+ * The tabs at the very top switch to the other half of the lineup, the
+ * controls ([ControlLineup]).
+ *
+ * @param controls whether to start on that half.
  */
 @Composable
-fun ComponentLineupScene() {
+fun ComponentLineupScene(controls: Boolean = false) {
+    var tab by remember { mutableIntStateOf(if (controls) 1 else 0) }
     var out by remember { mutableStateOf(false) }
     val navBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -81,6 +90,20 @@ fun ComponentLineupScene() {
                     .onSizeChanged { contentSize = it },
             ) {
                 DotGrid()
+
+                GlassSegmentedControl(
+                    selectedIndex = tab,
+                    onSelect = { tab = it },
+                    count = LineupTabs.size,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = statusBarHeight + 8.dp),
+                ) { Text(LineupTabs[it]) }
+
+                if (tab == 1) {
+                    ControlLineup(Modifier.padding(top = statusBarHeight + TopGap, bottom = navBarHeight))
+                    return@Box
+                }
 
                 // Up top. Its trailing side toggles the shared state:
                 // a circle while everything else is out.
